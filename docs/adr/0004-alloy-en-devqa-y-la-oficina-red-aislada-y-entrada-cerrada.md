@@ -35,7 +35,8 @@ observabilidad.
 ### D1. Prometheus sale de `web` y pasa a una red interna, `logging-edge` (rfacil-platform#226)
 
 `logging.yml` crea la red `logging-edge` (`internal: true`, nombre fijo en `sites.yml`, `logging.edge_network`) y solo Prometheus,
-Grafana y Caddy se unen a ella. Prometheus deja `web`. El compose de Caddy de devqa la une como red externa y el play de Caddy de
+Grafana y Caddy se unen a ella en #226. En el PR 2, el contenedor de Alloy de devqa se une como cuarto miembro para enviar sin
+pasar por Caddy (D3), y `alloy.yml` se detiene, como el play de Caddy, si la red no existe. Prometheus deja `web`. El compose de Caddy de devqa la une como red externa y el play de Caddy de
 `site.yml` se detiene, antes de escribir o levantar ese compose, si la red no existe. Prod no cambia.
 
 **Por qué.** Los contenedores de las apps (decenas de QA y demo) ya no llegan a Prometheus; la entrada pública sigue siendo solo Caddy.
@@ -54,7 +55,8 @@ los dos pasos la entrada de métricas responde 502, y todavía no hay remitentes
 Alloy (`grafana/alloy`, versión con al menos 7 días de publicada y digest fijo en `sites.yml`) corre como un proyecto de compose en
 `/opt/alloy`, entregado por un playbook nuevo (`alloy.yml`) que apunta a devqa y a `ci_runners`. El contenedor corre con
 `cap_drop: ALL`, `no-new-privileges`, sistema de archivos de solo lectura, tope de memoria, `/proc` y `/sys` en solo lectura y
-`--disable-reporting`. No monta `docker.sock` ni se une a `web`. Se prueba primero con un usuario sin privilegios: sin root no lee
+`--disable-reporting`. No usa `pid: host` (los colectores elegidos leen `/proc` montado; el PR 2 comprueba que las cifras coinciden
+con las del host), no monta `docker.sock` ni se une a `web`. Se prueba primero con un usuario sin privilegios: sin root no lee
 los archivos `0600` de root del host (variables de entorno de los contenedores de CI, claves SSH, `/opt/alloy/secrets`). Solo si esa
 prueba demuestra que no funciona, corre como root, con `/` montado en solo lectura para el colector de sistemas de archivos, y
 eso se registra como riesgo aceptado (hallazgo 1). El puerto de depuración (`127.0.0.1:12345`) se publica por una red propia del
@@ -115,6 +117,8 @@ Esta fase agrega Alloy y no toca Promtail en devqa ni en prod. Reproducir el fil
 - **Lista de IP de un solo valor.** D5 ata la entrada a la IP de salida de la oficina.
 - **Alloy como root con `/` en solo lectura**, solo si la prueba con un usuario sin privilegios falla (D2, hallazgo 1).
 - **Etiquetas falsificables y cardinalidad** por quien tenga la clave compartida (hallazgo 6).
+- **Hueco de la alerta de ausencia (fase 4).** Esa alerta detecta caídas, no manipulación: con la cuenta compartida, un remitente
+  podría tapar la ausencia de otro escribiendo series con su `instance`. Se acepta hasta que cada remitente tenga su propia cuenta.
 - **Caddy recreado en devqa** al aplicar D1.
 - Sin alertas sobre Prometheus ni sobre la entrada (sin cambio).
 
@@ -126,14 +130,14 @@ código en el PR de Alloy (2) y el de las oficinas (3).
 
 | # | Hallazgo | Gravedad | Resolución |
 |---|---|---|---|
-| 1 | Alloy como root con `/` y `pid: host` lee todo archivo `0600` de root del host: variables de entorno de los contenedores de CI (`config.v2.json`), claves SSH, `/opt/alloy/secrets`, y en devqa los `.env` de las apps. No lee los de otros usuarios ni `/proc/<pid>/environ`. | Alta | Se prueba primero sin privilegios (D2); si funciona, no hay root ni `/` completo. Si no, se acepta como riesgo explícito, con `/` en solo lectura. Se cierra en el PR 2. |
+| 1 | Alloy como root con `/` montado lee todo archivo `0600` de root del host: variables de entorno de los contenedores de CI (`config.v2.json`), claves SSH, `/opt/alloy/secrets`, y en devqa los `.env` de las apps. No lee los de otros usuarios ni `/proc/<pid>/environ`. | Alta | Se prueba primero sin privilegios (D2); si funciona, no hay root ni `/` completo. Si no, se acepta como riesgo explícito, con `/` en solo lectura. Se cierra en el PR 2. |
 | 2 | Docker no publica puertos de una red `internal`; si Alloy se uniera a `web` para publicar el de depuración, quedaría abierto a todas las apps. | Media | Alloy nunca va en `web`; el puerto sale por una red propia del compose, solo a `127.0.0.1` (D2). |
-| 3 | Con `pid: host` y red propia, las métricas de red son las del contenedor, sin error. | Baja | No se recogen métricas de red (D3). |
-| 4 | Tras #226, un contenedor de `web` pierde la ruta a Prometheus. Verificado: Prometheus solo está en `logging-edge` y sin API de administración ni ciclo de vida (solo `--web.enable-remote-write-receiver`); Loki sigue en `logging`, sin `web`, y publica en `127.0.0.1:3100`. Grafana y Caddy quedan como puente entre `web` y `logging-edge`; Grafana es el más expuesto (interfaz y proxy de data sources). `internal` no filtra por puerto entre los miembros. | Media | Aceptado: es la mejora de D1 respecto de ADR-0003 D5, y Caddy ya veía a Prometheus. |
+| 3 | Con una red propia, las métricas de red son las del contenedor y no las del host, sin error. | Baja | No se recogen métricas de red (D3). |
+| 4 | Tras #226, un contenedor de `web` pierde la ruta a Prometheus. Verificado: Prometheus solo está en `logging-edge` y sin API de administración ni ciclo de vida (solo `--web.enable-remote-write-receiver`); Loki sigue en `logging`, sin `web`, y publica en `127.0.0.1:3100`. Grafana y Caddy quedan como puente entre `web` y `logging-edge`; Grafana es el más expuesto (interfaz y proxy de data sources). Desde el PR 2 también está Alloy de devqa, que escribe en Prometheus sin clave: si corre como root (hallazgo 1), quien lo comprometa llega a Prometheus y a Grafana por esta red. `internal` no filtra por puerto entre los miembros. | Media | Aceptado: es la mejora de D1 respecto de ADR-0003 D5, y Caddy ya veía a Prometheus. |
 | 5 | Unirse a la red recrea Caddy (corte de HTTPS en devqa); si la red no existe, el compose de Caddy falla. | Media | Verificado: el play de Caddy se detiene antes de escribir el compose y de levantarlo, con el mensaje de qué ejecutar antes, y Caddy sigue en marcha. Ventana acordada antes de aplicar; `--check --diff` antes. |
 | 6 | Cuenta compartida: un remitente puede falsificar `instance` o `job`, pisar series de devqa e inflar la cardinalidad; el tope de 16 MB es por solicitud, no por serie. | Media | Aceptado hasta la fase 4 (sin alertas sobre estos datos). Verificado: Prometheus ya tiene `mem_limit: 2g`, `retention.size`, `retention.time` y `read_only`. Una cuenta por host queda como mejora si la cantidad de remitentes crece. |
 | 7 | `password_file`: `docker inspect` muestra la ruta y no la clave; riesgos al copiar sin `no_log` o con modo por defecto y `chmod` después. | Baja | `no_log`, `mode: "0600"` en la misma tarea `copy`, directorio `0700` y procedimiento de rotación (D4). |
-| 8 | `remote_ip` con una IP única: no está confirmada como salida de las tres máquinas, puede cambiar y un envío por IPv6 llegaría con otra IP; con `docker-proxy` en IPv6 Caddy puede ver la IP de la pasarela. Alloy recibiría 404 sin que Prometheus avise (es push). | Media | Antes del PR 4: el responsable de la red confirma la IP de cada máquina y que `metrics.grupoteckio.com` no tiene registro AAAA; se prueba desde la oficina y desde fuera; se usa `remote_ip` (el par directo), nunca `client_ip`. Alerta por ausencia de series por host: fase 4. |
+| 8 | `remote_ip` con una IP única: no está confirmada como salida de las tres máquinas, puede cambiar y un envío por IPv6 llegaría con otra IP; con `docker-proxy` en IPv6 Caddy puede ver la IP de la pasarela. Alloy recibiría 404 sin que Prometheus avise (es push). | Media | Antes del PR 4: el responsable de la red confirma la IP de cada máquina y que `metrics.grupoteckio.com` no tiene registro AAAA; se prueba desde la oficina y desde fuera; se usa `remote_ip` (el par directo), nunca `client_ip`. Alerta por ausencia de series por host: fase 4, con el límite que dicen los riesgos aceptados. |
 | 9 | La imagen fijada por digest congela las CVE y corre como root si falla la prueba del hallazgo 1. | Baja | Se registran tag, digest y fecha en `sites.yml`, con revisión periódica; se mantiene `--disable-reporting`. |
 | 10 | PR 5 (opcional): Loki con `auth_enabled: false` es un solo tenant; la cuenta puede escribir cualquier flujo y llenar el disco; los logs de CI pueden contener secretos. | Media (futura) | Fuera de este ADR. Si se hace: solo `POST /loki/api/v1/push`, cuenta propia, `limits_config` y `remote_ip`. |
 
