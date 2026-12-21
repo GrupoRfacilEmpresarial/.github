@@ -72,7 +72,10 @@ Ya **no** se publican tags móviles `develop`/`qa`/`prod`.
    defecto, la validación de nombre de rama y la de tamaño solo avisan; para que bloqueen,
    pasar `enforce-branch-names: true` y `enforce-size: true` en `gobierno-pr.yml`. Para correr
    los controles en runners propios, pasar `runs-on` en el `with:` de cada job como JSON (por
-   omisión `"ubuntu-latest"`), por ejemplo `runs-on: ${{ toJSON(vars.CI_RUNNER) }}`.
+   omisión `"ubuntu-latest"`), por ejemplo `runs-on: ${{ toJSON(vars.CI_RUNNER) }}`. La
+   variable `CI_RUNNER` debe existir en el repositorio llamador: si no existe, el valor no es
+   un runner válido y el job falla. Donde pueda faltar, usar el respaldo
+   `runs-on: ${{ toJSON(vars.CI_RUNNER || 'ubuntu-latest') }}`.
 8. Dockerfile: declarar `ARG APP_VERSION` y `ARG GIT_SHA` y exponerlos en `GET /version`.
 
 ## Cambios de comportamiento que hay que acordar antes de migrar

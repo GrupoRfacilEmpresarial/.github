@@ -24,6 +24,9 @@
 #
 #       with:
 #         runs-on: ${{ toJSON(vars.CI_RUNNER) }}
+#
+# The variable must exist in the caller: if it does not, the value is not a valid runner and
+# the job fails. Where it may be missing, use `toJSON(vars.CI_RUNNER || 'ubuntu-latest')`.
 
 name: pr-checks
 
