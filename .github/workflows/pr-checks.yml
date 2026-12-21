@@ -18,6 +18,12 @@
 #   jobs:
 #     gobierno:
 #       uses: GrupoRfacilEmpresarial/.github/.github/workflows/pr-checks.yml@main
+#
+# To run on the caller's own runners instead of GitHub-hosted ones, pass `runs-on` as JSON,
+# the same way ci-dotnet.yml takes it:
+#
+#       with:
+#         runs-on: ${{ toJSON(vars.CI_RUNNER) }}
 
 name: pr-checks
 
@@ -52,6 +58,10 @@ on:
       gitleaks-version:
         type: string
         default: "v8.28.0"
+      runs-on:
+        description: 'Runner en JSON, igual que en ci-dotnet.yml. Por omision "ubuntu-latest"'
+        type: string
+        default: '"ubuntu-latest"'
 
 permissions:
   contents: read
@@ -61,7 +71,7 @@ jobs:
   titulo-y-etiqueta:
     name: titulo, semver y changelog
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -158,7 +168,7 @@ jobs:
   rama-y-tamano:
     name: rama y tamano
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -208,7 +218,7 @@ jobs:
   secretos:
     name: secretos en el diff
     if: github.event_name == 'pull_request' && inputs.secret-scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

@@ -70,7 +70,9 @@ Ya **no** se publican tags móviles `develop`/`qa`/`prod`.
    `ci`, copiando el nombre tal cual aparece en la pestaña *Checks* de un PR tras la primera
    corrida: el ruleset exige el nombre exacto y no admite comodines. Con los valores por
    defecto, la validación de nombre de rama y la de tamaño solo avisan; para que bloqueen,
-   pasar `enforce-branch-names: true` y `enforce-size: true` en `gobierno-pr.yml`.
+   pasar `enforce-branch-names: true` y `enforce-size: true` en `gobierno-pr.yml`. Para correr
+   los controles en runners propios, pasar `runs-on` en el `with:` de cada job como JSON (por
+   omisión `"ubuntu-latest"`), por ejemplo `runs-on: ${{ toJSON(vars.CI_RUNNER) }}`.
 8. Dockerfile: declarar `ARG APP_VERSION` y `ARG GIT_SHA` y exponerlos en `GET /version`.
 
 ## Cambios de comportamiento que hay que acordar antes de migrar
