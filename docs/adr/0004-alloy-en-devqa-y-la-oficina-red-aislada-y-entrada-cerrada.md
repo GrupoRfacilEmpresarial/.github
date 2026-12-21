@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Propuesto |
+| Estado | Aceptado el 2026-12-21, tras verificar la fase 3 en devqa y en las tres máquinas de la oficina (ver «Resultado de la verificación»); sin alertas sobre la entrada ni sobre las máquinas hasta la fase 4 |
 | Fecha | 2026-12-17 |
 | Autor | `rodrigozalpich` |
 | Ticket | sin ticket (seguimiento en `rfacil-platform#225`) |
 | Norma | ENG-STD-001 §13.1 (un cambio R3 lleva ADR, plan de rollback y revisión de seguridad) |
-| Implementación | `rfacil-platform#226` (red `logging-edge`). Los PR de Alloy, de las máquinas de la oficina y de `remote_ip` se agregan a esta tabla al abrirse |
+| Implementación | `rfacil-platform#226` (red `logging-edge`), `#227` (contrato de Alloy en `sites.yml`), `#228` (`alloy.yml`), `#230` (las tres máquinas de la oficina) y `#232` (`remote_ip`) |
 | Actualiza | ADR-0003, D5 (Prometheus en la red `web`) y el riesgo residual del hallazgo 1 |
 
 ## Resumen
@@ -85,7 +85,7 @@ en la lista de la entrada; `https` evita filtrar la clave antes de la redirecci�
 
 La clave `remote-write` está en el gestor de contraseñas del responsable (ADR-0003, D4). Quien aplica la deja en un archivo del nodo de
 control (`~/.config/rfacil/alloy/remote-write-password`, fuera de git, como `secrets_dir` de SQA); el playbook la comprueba, la copia a
-`/opt/alloy/secrets/` con modo 0600 y `no_log`, y Alloy la lee con `password_file`, de modo que no queda en `docker inspect`. El repositorio solo guarda el hash bcrypt.
+`/opt/alloy/secrets/` (carpeta de root, `0755`) con modo 0400, dueño el uid de Alloy y `no_log`, y Alloy la lee con `password_file`, de modo que no queda en `docker inspect`. El repositorio solo guarda el hash bcrypt.
 
 **Por qué.** No suma una superficie nueva ni deja un secreto cifrado en el historial de git; es el patrón que el repositorio ya usa
 para el secreto de Entra de SQA.
@@ -100,8 +100,10 @@ Cualquier otra IP recibe 404, como cualquier otra ruta, y no paga el costo de bc
 
 **Por qué.** Cierra el hallazgo 1 del ADR-0003 y es la segunda capa que D4 de aquel ADR dejó para cuando la IP se conociera.
 
-**Consecuencia.** Si el proveedor de internet cambia la IP de salida, las métricas dejan de llegar (Alloy las encola unas horas);
-la guía documenta cómo cambiarla. La IP la confirma el responsable de la red de la oficina; no se sondea.
+**Consecuencia.** Si el proveedor de internet cambia la IP de salida, las tres máquinas reciben 404 y las muestras enviadas hasta que
+se actualice se pierden: Alloy solo reintenta los 5xx (y el 429 si se activa) y descarta un 4xx, así que el WAL no las guarda
+(comprobado en la documentación de Alloy el 2026-12-21; la propuesta original suponía lo contrario). La guía documenta cómo cambiarla.
+La IP se confirmó el 2026-12-21 con las tres máquinas y con el access log de Caddy.
 
 ### D6. Promtail no se retira en esta fase
 
@@ -114,7 +116,7 @@ Esta fase agrega Alloy y no toca Promtail en devqa ni en prod. Reproducir el fil
 
 - **Cuenta compartida** (sin cambio respecto del ADR-0003): una cuenta para todos los remitentes, sin revocación por remitente.
   Un remitente con la clave puede escribir series con la etiqueta `instance` de otro: no se debe alertar sobre estos datos hasta que cada remitente tenga su identidad.
-- **Lista de IP de un solo valor.** D5 ata la entrada a la IP de salida de la oficina.
+- **Lista de IP de un solo valor.** D5 ata la entrada a la IP de salida de la oficina, solo IPv4. Si cambia, se pierden muestras y no hay alerta que lo avise.
 - **Alloy como root con `/` en solo lectura**, solo si la prueba con un usuario sin privilegios falla (D2, hallazgo 1).
 - **Etiquetas falsificables y cardinalidad** por quien tenga la clave compartida (hallazgo 6).
 - **Hueco de la alerta de ausencia (fase 4).** Esa alerta detecta caídas, no manipulación: con la cuenta compartida, un remitente
@@ -148,6 +150,32 @@ y `read_only` son coherentes; basic auth, tope de 16 MB y 404 por defecto ya los
 
 - En `rfacil-platform#226`: `python tests/run_tests.py tests`, `yamllint --strict` y `ansible-playbook --syntax-check`; 10 mutaciones sobre una copia, todas atrapadas por la suite.
 - Después de aplicar: `up{job="node"}` de devqa y de las tres máquinas en el data source `prometheus` (por el MCP de Grafana), CPU, RAM y disco por instancia, la entrada responde 404 a cualquier IP de origen que no sea la de la oficina, y un segundo `--check --diff` de `logging.yml`, `alloy.yml` y del play de Caddy no deja diferencias.
+
+## Resultado de la verificación (2026-12-21)
+
+Los cinco PR están fusionados y aplicados (`#226`, `#227`, `#228`, `#230`, `#232`).
+
+- **Series.** `up{job="node"}` vale 1 para `devqa`, `oficina-1`, `oficina-2` y `oficina-3` en el data source `prometheus`, con `instance`
+  igual al nombre del inventario. Tras aplicar `#232`, cada instancia tuvo 45 muestras en 45 minutos, sin huecos.
+- **Cifras contra el host (D2).** En `devqa` y `oficina-1`, la cantidad de CPU (8 y 8), la memoria total (25199153152 y 16135049216
+  bytes) y el tamaño del sistema de archivos raíz (414921494528 y 471413596160 bytes) que Alloy envía coinciden exactamente con
+  `nproc`, `/proc/meminfo` y `df -B1 /` leídos en el host. No se compararon `oficina-2` ni `oficina-3`, y solo se miraron estos tres datos.
+- **Entrada.** En el access log de Caddy (Loki), de 15:58Z a 16:47Z: 147 escrituras `204`, todas desde la IP de salida de la oficina.
+  Un `POST` sin credenciales desde el VPS de devqa recibió `404` en 0,48 ms; desde la oficina, el mismo `POST` recibió `401`.
+  `remote_ip` y `client_ip` coinciden en el log: no hay proxy delante.
+- **Segundo `--check --diff`.** `site.yml --tags caddy-files` (devqa), `logging.yml` (prod) y `alloy.yml` (devqa y las tres máquinas):
+  `changed=0`. `logging.yml` en devqa mostró solo dos líneas de comentario del compose (del `#227`, sin aplicar): se aplicó sin
+  recrear contenedores y el check posterior dio `changed=0`.
+- **Hallazgo 1.** Alloy corre como `473:473`, sin root y con `cap_drop: ALL`, y las series llegan: no se cumplió la condición de D2 para
+  usar root. Sigue montando `/`, `/proc` y `/sys` en solo lectura. No se probó leer desde el contenedor un archivo `0600` de root.
+- **Hallazgo 8.** La IP de salida se confirmó con `api.ipify.org` en las tres máquinas y con el access log de Caddy. `metrics.grupoteckio.com`
+  no tiene registro AAAA (consulta del 2026-12-21: solo el `SOA` de la zona; el `A` da la IP del VPS). Se usa `remote_ip`, no `client_ip`.
+- **Diferencias respecto de la propuesta.** (a) La clave en el host es `0400` del uid de Alloy y `/opt/alloy/secrets` es de root `0755`,
+  no el `0600` y el `0700` del hallazgo 7: Alloy no corre como root y tiene que poder leerla. (b) Cada host lleva `hostname:` igual al
+  nombre del inventario, para que `nodename` de `node_uname_info` sea el host y no el id del contenedor. (c) `alloy.yml` comprueba la
+  forma de la clave en el nodo de control (una línea de 8 a 256 caracteres ASCII imprimibles) antes de escribir nada en el host.
+- **Sigue abierto.** Sin alertas sobre la entrada ni sobre las series de la oficina (fase 4). El push de logs a Loki (PR 5) no se hizo.
+  Promtail se mantiene (D6).
 
 ## Reversión
 
