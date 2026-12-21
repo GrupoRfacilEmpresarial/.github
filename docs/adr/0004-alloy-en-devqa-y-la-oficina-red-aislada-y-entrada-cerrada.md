@@ -101,7 +101,7 @@ Cualquier otra IP recibe 404, como cualquier otra ruta, y no paga el costo de bc
 **Por qué.** Cierra el hallazgo 1 del ADR-0003 y es la segunda capa que D4 de aquel ADR dejó para cuando la IP se conociera.
 
 **Consecuencia.** Si el proveedor de internet cambia la IP de salida, las tres máquinas reciben 404 y las muestras enviadas hasta que
-se actualice se pierden: Alloy solo reintenta los 5xx (y el 429 si se activa) y descarta un 4xx, así que el WAL no las guarda
+se actualice se pierden: Alloy solo reintenta los 5xx y el 429 (`retry_on_http_429`, activo por defecto) y no reintenta ningún otro 4xx, así que el WAL no las guarda
 (comprobado en la documentación de Alloy el 2026-12-21; la propuesta original suponía lo contrario). La guía documenta cómo cambiarla.
 La IP se confirmó el 2026-12-21 con las tres máquinas y con el access log de Caddy.
 
