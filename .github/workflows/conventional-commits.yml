@@ -10,6 +10,15 @@
 #   jobs:
 #     conventional:
 #       uses: GrupoRfacilEmpresarial/.github/.github/workflows/conventional-commits.yml@main
+#
+# To run on the caller's own runners instead of GitHub-hosted ones, pass `runs-on` as JSON,
+# the same way ci-dotnet.yml takes it:
+#
+#       with:
+#         runs-on: ${{ toJSON(vars.CI_RUNNER) }}
+#
+# The variable must exist in the caller: if it does not, the value is not a valid runner and
+# the job fails. Where it may be missing, use `toJSON(vars.CI_RUNNER || 'ubuntu-latest')`.
 
 name: conventional-commits
 
@@ -21,10 +30,15 @@ on:
         type: number
         default: 72
         required: false
+      runs-on:
+        description: 'Runner en JSON, igual que en ci-dotnet.yml. Por omision "ubuntu-latest"'
+        type: string
+        default: '"ubuntu-latest"'
+        required: false
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     steps:
       - uses: actions/checkout@v4
         with:
