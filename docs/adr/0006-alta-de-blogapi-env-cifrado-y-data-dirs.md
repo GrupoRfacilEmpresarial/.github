@@ -55,8 +55,20 @@ cada ambiente, con ese dueño y modo `0755`. El esquema rechaza uid o gid `0` y 
 **Por qué.** Todavía no hay esquema ni compose. Sumarla después pide la fila en `clusters`, la línea en el `.env` cifrado y que
 el compose de la app se una a la red.
 
+### D4. El environment `qa` de `NewApiBlog` solo acepta despliegues desde `develop`
+
+`sites.yml` declara `branch_policy: { qa: { branches: [develop] } }` para la app.
+
+**Por qué.** `develop` es la rama que despliega a QA y solo recibe cambios por PR aprobado, así que solo código revisado usa
+los secretos de despliegue.
+
+**Alternativas descartadas:**
+- *Permitir solo `main`.* La app despliega a QA desde `develop`, así que no desplegaría nunca.
+- *No restringir ramas.* Cualquier rama podría usar los secretos de despliegue.
+
 ## Consecuencias
 
+- Las ramas `release/*` y `hotfix/*` no despliegan a QA hasta que se agreguen a la política.
 - El compose de la app tiene que respetar lo que la plataforma ya da por hecho: alias `api-blogapi-qa` en la red `web`, puerto
   8080, la base solo en una red interna y sin puertos publicados, y montar de la carpeta de despliegue únicamente `media`.
 - Cambiar `POSTGRES_PASSWORD` en git no cambia una base ya inicializada: hay que cambiarla también en PostgreSQL.
@@ -74,7 +86,7 @@ compatibilidad (no hay contrato de API).
 
 ## Verificación
 
-- En `rfacil-platform#237`: la suite de `tests/` (747 tests; 5 errores de entorno que ya ocurrían sin el cambio),
+- En `rfacil-platform#237`: la suite de `tests/` (748 tests; 5 errores de entorno que ya ocurrían sin el cambio),
   `yamllint --strict`, `caddy validate` y el check `checks` en verde.
 - Después de aplicar (pendiente): carpeta `media` con dueño `1654:1654`, `.env` entregado y `qa.apiblog.gruporfacil.com`
   respondiendo con el certificado.
