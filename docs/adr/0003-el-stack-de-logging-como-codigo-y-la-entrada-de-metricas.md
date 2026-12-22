@@ -8,7 +8,7 @@
 | Ticket | sin ticket (seguimiento en `rfacil-platform#220`) |
 | Norma | ENG-STD-001 §13.1 (un cambio R3 lleva ADR, plan de rollback y revisión de seguridad) |
 | Implementación | `rfacil-platform#221` (versionar el stack de devqa y prod) y `rfacil-platform#222` (Prometheus y la entrada de métricas en devqa) |
-| Actualizado por | ADR-0004 (D5 y el hallazgo 1) |
+| Actualizado por | ADR-0004 (D5 y el hallazgo 1) y ADR-0005 (alertar con la cuenta compartida) |
 
 ## Resumen
 

@@ -9,6 +9,7 @@
 | Norma | ENG-STD-001 §13.1 (un cambio R3 lleva ADR, plan de rollback y revisión de seguridad) |
 | Implementación | `rfacil-platform#226` (red `logging-edge`), `#227` (contrato de Alloy en `sites.yml`), `#228` (`alloy.yml`), `#230` (las tres máquinas de la oficina) y `#232` (`remote_ip`) |
 | Actualiza | ADR-0003, D5 (Prometheus en la red `web`) y el riesgo residual del hallazgo 1 |
+| Actualizado por | ADR-0005 (alertar con la cuenta compartida) |
 
 ## Resumen
 
