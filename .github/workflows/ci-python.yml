@@ -175,6 +175,8 @@ jobs:
 
       - name: Subir cobertura
         if: always()
+        # El reporte es diagnóstico: que no se pueda subir (cuota llena) no tumba el job.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: python-coverage
