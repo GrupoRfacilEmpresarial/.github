@@ -40,13 +40,15 @@ trae de las tres colecciones (salvo los manifiestos) coincide con el de su etiqu
 ### D2. El lint lee solo las colecciones declaradas
 
 Un paso copia a una carpeta las de `ansible/requirements.yml`, en sus versiones fijadas, y `ansible-lint` lee únicamente esa
-carpeta.
+carpeta. Si el paquete no trae una de esas colecciones, o la trae en otra versión, el paso falla y no copia nada.
 
 **Por qué.** Con el paquete entero a la vista, un playbook podría usar una colección que el repositorio no declara y pasar.
 
 ### D3. El paquete se actualiza a mano, junto con el nodo de control
 
-Dependabot no propone sus actualizaciones de versión; la exclusión no alcanza a las de seguridad.
+Dependabot no propone sus actualizaciones de versión; la exclusión no alcanza a las de seguridad. Una PR de seguridad de
+Dependabot para `ansible` no se integra sola: se aplica en la misma PR que actualiza el nodo de control y los pines de
+`ansible/requirements.yml`, y el paso de D2 falla mientras esos pines no coincidan con el paquete.
 
 **Por qué.** El CI debe probar con las mismas versiones que ejecutan los playbooks.
 
