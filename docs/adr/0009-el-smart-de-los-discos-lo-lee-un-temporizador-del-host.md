@@ -7,7 +7,7 @@
 | Autor | `rodrigozalpich` |
 | Ticket | PES-1147 |
 | Norma | ENG-STD-001 §13.1 (un cambio R3 lleva ADR, plan de rollback y revisión de seguridad) |
-| Implementación | `rfacil-platform#245` (Alloy lee una carpeta) y un PR apilado sobre él (el servicio y el temporizador que la escriben) |
+| Implementación | `rfacil-platform#245` (Alloy lee una carpeta) y `rfacil-platform#247`, apilado sobre él (el servicio y el temporizador que la escriben) |
 
 ## Resumen
 
