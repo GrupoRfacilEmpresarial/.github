@@ -64,6 +64,10 @@ on:
       timeout-minutes:
         type: number
         default: 30
+      artifact-retention-days:
+        description: "Días que se conservan los resultados de prueba y la cobertura"
+        type: number
+        default: 7
 
 permissions:
   contents: read
@@ -196,5 +200,5 @@ jobs:
           path: |
             ${{ runner.temp }}/test-results/**/*.trx
             ${{ runner.temp }}/coverage/
-          retention-days: 7
+          retention-days: ${{ inputs.artifact-retention-days }}
           if-no-files-found: ignore
