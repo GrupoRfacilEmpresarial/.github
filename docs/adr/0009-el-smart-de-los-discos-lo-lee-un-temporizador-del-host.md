@@ -48,7 +48,8 @@ archivos de solo lectura salvo la carpeta de métricas y con las llamadas al sis
   Se necesitan para leer el SMART. El límite real es la revisión del código que corre como `root`: el resto del encierro no
   protege contra una escritura directa al disco.
 - El script que corre como `root` se entrega desde el repositorio, como el resto de los playbooks: lo protege la revisión de cada cambio.
-- Si un disco deja de aparecer, sus series desaparecen; las alertas, en un cambio posterior, deben contemplarlo.
+- Un disco en reposo no se lee, y uno que deja de aparecer pierde sus series; las alertas, en un cambio posterior, deben
+  contemplar los dos casos.
 
 ## Reversión
 
@@ -59,5 +60,8 @@ No hay datos que restaurar; las muestras ya enviadas vencen con la retención.
 ## Revisión de seguridad
 
 Revisión de contexto limpio, de solo lectura: un hallazgo bloqueante, corregido (un disco que no se podía leer se informaba como
-en reposo). El encierro se revisó leyendo la configuración.
-Pendiente: la prueba del encierro en una máquina real, antes de integrar el segundo PR.
+en reposo).
+
+El encierro se probó en una máquina de la oficina, como unidad transitoria con las mismas restricciones, salvo la carpeta de
+escritura: leyó un disco NVMe y uno SATA; otro SATA estaba en reposo y no se leyó. En la prueba `RestrictAddressFamilies` va
+vacío, porque `systemd-run` no acepta el valor `none` que usa la unidad.
