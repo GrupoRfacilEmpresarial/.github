@@ -19,7 +19,7 @@ cuenta de servicio de Atlassian, que es un secreto nuevo en devqa. Este ADR regi
 - El `.env` de QA de `sitioweb` lo creaba la plataforma como plantilla y solo llevaba `IMAGE_TAG` y `ENV_NAME`.
 - El sitio necesita cuatro variables `JIRA_*`; una de ellas es el token.
 - El formulario es público y las solicitudes llevan datos personales que escribe quien lo llena.
-- QA no tiene contraseña, así que el sitio limita los envíos por dirección antes de recibir el token.
+- El sitio limita los envíos por dirección antes de recibir el token.
 
 ## Decisiones
 
@@ -82,13 +82,16 @@ sitio y solo recibe cambios por PR aprobado.
   `rodrigozalpich` como Version Owner el 29/12/2026; el seguimiento está en `rfacil-platform#251`.
 - Autoaceptación declarada: quien acepta ese riesgo es también autor del cambio, y los aprobadores la confirman al aprobar. No
   hay un registro aparte que nombre al Version Owner de `rfacil-platform`; se declara aquí.
+- Tech lead de `rfacil-platform`: el Version Owner nombra a `controlVersionesGRfacil` el 29/12/2026, y quien lo recibe lo
+  acepta al aprobar. Con su aprobación se cumple la regla 13 de ENG-STD-001 §13.3 y queda confirmada la aceptación del riesgo.
 
 ## Revisión de seguridad
 
 Revisión de contexto limpio, solo lectura, sobre `rfacil-platform#250`. Este repositorio es público, así que la tabla de
 hallazgos y sus resoluciones queda en la descripción de ese PR, que es privado.
 
-Quedan abiertos: `rfacil-platform#251` (hallazgo 1), `rfacil-sitio-web#399` (hallazgo 3) y `rfacil-sitio-web#400` (hallazgo 4).
+Quedan abiertos: `rfacil-platform#251` (hallazgo 1), `rfacil-sitio-web#399` (hallazgo 3) y `rfacil-sitio-web#400` (hallazgo 4). El hallazgo 2 se cierra en el paso 0 de
+«Cómo se aplica» de `rfacil-platform#250`.
 
 ## No aplican
 
