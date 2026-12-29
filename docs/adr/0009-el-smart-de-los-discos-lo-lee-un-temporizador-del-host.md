@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Propuesto |
+| Estado | Aceptado el 2026-12-29, tras aplicar en las tres máquinas de la oficina (ver «Verificación») |
 | Fecha | 2026-12-28 |
 | Autor | `rodrigozalpich` |
 | Ticket | PES-1147 |
 | Norma | ENG-STD-001 §13.1 (un cambio R3 lleva ADR, plan de rollback y revisión de seguridad) |
-| Implementación | `rfacil-platform#245` (Alloy lee una carpeta) y `rfacil-platform#247`, apilado sobre él (el servicio y el temporizador que la escriben) |
+| Implementación | `rfacil-platform#245` (Alloy lee una carpeta) y `rfacil-platform#247` (el servicio y el temporizador que la escriben) |
 
 ## Resumen
 
@@ -47,9 +47,11 @@ archivos de solo lectura salvo la carpeta de métricas y con las llamadas al sis
   o borran; abrir el dispositivo en solo lectura no lo impide. Un proceso que tomara el control del servicio podría destruir datos.
   Se necesitan para leer el SMART. El límite real es la revisión del código que corre como `root`: el resto del encierro no
   protege contra una escritura directa al disco.
-- El script que corre como `root` se entrega desde el repositorio, como el resto de los playbooks: lo protege la revisión de cada cambio.
-- Un disco en reposo no se lee, y uno que deja de aparecer pierde sus series; las alertas, en un cambio posterior, deben
-  contemplar los dos casos.
+- El script que corre como `root` se entrega desde el repositorio, como el resto de los playbooks: según ENG-STD-001, cualquier
+  cambio al script o a la unidad es R3 en `rfacil-platform` y pide dos aprobaciones y revisión de seguridad.
+- Un disco en reposo no se lee, y uno que deja de aparecer pierde sus series. Si el servicio deja de correr o falla antes de
+  escribir, Alloy sigue enviando la última lectura como si fuera actual. Las alertas, en un cambio posterior, deben contemplar los
+  tres casos y vigilar la antigüedad de la lectura (`node_textfile_mtime_seconds`).
 
 ## Reversión
 
@@ -64,4 +66,15 @@ en reposo).
 
 El encierro se probó en una máquina de la oficina, como unidad transitoria con las mismas restricciones, salvo la carpeta de
 escritura: leyó un disco NVMe y uno SATA; otro SATA estaba en reposo y no se leyó. En la prueba `RestrictAddressFamilies` va
-vacío, porque `systemd-run` no acepta el valor `none` que usa la unidad.
+vacío, porque `systemd-run` no acepta el valor `none` que usa la unidad. El detalle queda en la descripción de
+`rfacil-platform#247` (repositorio privado).
+
+## Verificación
+
+- El 2026-12-29 se aplicó en las tres máquinas de la oficina, una por vez. En cada una la primera lectura terminó sin fallos y un
+  segundo `--check --diff` no muestra diferencias (`changed=0`). En devqa, que no activa el collector, el playbook de Alloy tampoco
+  muestra diferencias.
+- El 2026-12-29 se revisó con `systemctl show` la unidad cargada en una de las máquinas (las tres reciben la misma). Tiene solo las
+  dos capacidades, `PrivateNetwork=yes`, `RestrictAddressFamilies` como lista de permitidos vacía (no admite ninguna familia) y los
+  dos tipos de disco en lectura. Figura además `char-rtc` (el reloj) en lectura, que systemd agrega por `ProtectClock=yes`.
+- El 2026-12-29, en Grafana, `smartmon_device_read_ok` valía 1 para cada disco leído de las tres máquinas.

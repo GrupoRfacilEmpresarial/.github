@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Propuesto |
+| Estado | Aceptado el 2026-12-28, tras integrar `rfacil-platform#246` (ver «Verificación») |
 | Fecha | 2026-12-28 |
 | Autor | `rodrigozalpich` |
 | Ticket | PES-1149 |
@@ -73,3 +73,6 @@ descarga desde Galaxy. No cambian permisos, secretos ni hosts. Los hallazgos y s
 ## Verificación
 
 El job `checks` de `rfacil-platform#246` quedó en verde sin contactar a Galaxy. Las pruebas están en la descripción de esa PR.
+
+**Resultado (2026-12-28).** Después de integrar, el CI de `main` quedó en verde, y también los de `rfacil-platform#243` y `#245`
+tras actualizarlas sobre `main`.

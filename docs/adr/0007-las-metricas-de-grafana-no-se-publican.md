@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Propuesto |
+| Estado | Aceptado el 2026-12-28, tras aplicar el corte en devqa y prod (ver «Verificación») |
 | Fecha | 2026-12-24 |
 | Autor | `rodrigozalpich` |
-| Ticket | sin ticket |
+| Ticket | PES-1146 |
 | Norma | ENG-STD-001 §13.1 (un cambio R3 lleva ADR, plan de rollback y revisión de seguridad) |
 | Implementación | `rfacil-platform#242` |
 
@@ -23,7 +23,8 @@ rutas no se publican: el proxy inverso responde `404` antes de llegar a Grafana.
 
 ### D1. El proxy responde `404` a las rutas de métricas, en todos los entornos
 
-El corte se hace en la entrada pública. Dentro de la red interna de contenedores las métricas siguen disponibles.
+El corte se hace en la entrada pública, para `/metrics` y sus subrutas (`/metrics/plugins/<id>`). Dentro de la red interna de
+contenedores las métricas siguen disponibles.
 
 **Por qué.** Cierra el acceso externo sin reiniciar Grafana y permite recogerlas por la red interna más adelante.
 
@@ -43,14 +44,19 @@ El corte se hace en la entrada pública. Dentro de la red interna de contenedore
 
 ## Reversión
 
-Revertir el cambio en `rfacil-platform` y volver a aplicar la configuración del proxy. No hay datos que restaurar.
+Revertir el cambio en `rfacil-platform` y, desde `ansible/` en el nodo de control, ejecutar
+`ansible-playbook playbooks/site.yml --tags caddy-files --limit <vps>` en cada VPS donde se haya aplicado (recarga Caddy sin
+recrear el contenedor). No hay datos que restaurar.
 
 ## Revisión de seguridad
 
-Revisión de contexto limpio, de solo lectura. Los hallazgos y su resolución quedan en la descripción de `rfacil-platform#242`
-(repositorio privado).
+Revisión de contexto limpio, de solo lectura: seis hallazgos (uno alto, uno medio, cuatro bajos). El alto, el medio y uno de
+los bajos se corrigieron en el mismo PR; los otros tres bajos quedaron sin cambio. El detalle queda en la descripción de
+`rfacil-platform#242` (repositorio privado).
 
 ## Verificación
 
-Las pruebas y el laboratorio local están en la descripción del mismo PR. La comprobación en los servidores queda pendiente de
-aplicar el cambio.
+Las pruebas y el laboratorio local están en la descripción del mismo PR.
+
+**Resultado (2026-12-28).** Aplicado en devqa y prod: `/metrics` y `/metrics/plugins/prometheus` responden `404` desde internet,
+`/api/health` responde `200`, el inicio de sesión funciona y un segundo `--check --diff` no muestra diferencias (`changed=0`).

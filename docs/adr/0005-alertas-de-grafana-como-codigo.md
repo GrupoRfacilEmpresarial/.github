@@ -9,6 +9,7 @@
 | Norma | ENG-STD-001 §13.1 (un cambio R3 lleva ADR, plan de rollback y revisión de seguridad) |
 | Implementación | `rfacil-platform#236` (reglas), `#238` (dashboard `Hosts`), `#239` (uptime y retención) y `#240` (canal de Microsoft Teams) |
 | Actualiza | ADR-0003 y ADR-0004, riesgo «Cuenta compartida»: se permite alertar sobre estos datos (D4) |
+| Actualizado por | ADR-0008 (la carpeta y el dashboard `Hosts` pasan a llamarse `Servidores`) |
 
 ## Resumen
 
