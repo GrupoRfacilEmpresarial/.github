@@ -50,8 +50,8 @@ archivos de solo lectura salvo la carpeta de métricas y con las llamadas al sis
 - El script que corre como `root` se entrega desde el repositorio, como el resto de los playbooks: según ENG-STD-001, cualquier
   cambio al script o a la unidad es R3 en `rfacil-platform` y pide dos aprobaciones y revisión de seguridad.
 - Un disco en reposo no se lee, y uno que deja de aparecer pierde sus series. Si el servicio deja de correr o falla antes de
-  escribir, Alloy sigue enviando la última lectura como si fuera actual. Las alertas, en un cambio posterior, deben contemplar los
-  tres casos y vigilar la antigüedad de la lectura (`node_textfile_mtime_seconds`).
+  escribir, Alloy sigue enviando la última lectura como si fuera actual. Las alertas, pendientes en `rfacil-platform#257`,
+  deben contemplar los tres casos y vigilar la antigüedad de la lectura (`node_textfile_mtime_seconds`).
 
 ## Reversión
 

@@ -63,8 +63,9 @@ del orden de aplicación; ver «Verificación»). Cambian `alertname` y
 Revertir el PR en `rfacil-platform` y, desde `ansible/` en el nodo de control, ejecutar
 `ansible-playbook playbooks/logging.yml --limit devqa`, primero con `--check --diff`. Las reglas vuelven a la carpeta anterior y la
 plantilla queda guardada sin uso. Antes y después, revisar los silencios igual que al aplicar. El dashboard puede quedar en
-`Servidores` (ver «Verificación»): en ese caso se mueve con un cambio temporal de una línea en su archivo del servidor y se vuelve a
-ejecutar el playbook. No hay datos que restaurar.
+`Servidores` (ver «Verificación»): en ese caso se agrega una línea en blanco al final de `/opt/logging/grafana/dashboards/hosts.json`
+en devqa, se comprueba que el dashboard se movió y se vuelve a ejecutar el playbook, que restaura el archivo. No hay datos que
+restaurar.
 
 ## Revisión de seguridad
 
@@ -85,5 +86,5 @@ La carpeta `Servidores` no hereda los permisos de `Hosts`; la guía pide repetir
   del reinicio no lo vuelve a guardar porque el archivo no cambió. Se reprodujo en local con Grafana 13.0.2.
 - Se movió a `Servidores` con un cambio temporal de una línea en el archivo del servidor, ya con Grafana usando la carpeta nueva.
   Después el playbook restauró el archivo y un `--check --diff` posterior da `changed=0`. El orden del playbook y la guía quedan por
-  corregir en un cambio posterior.
+  corregir en `rfacil-platform#256`.
 - El 2026-12-29 un mensaje de prueba llegó al canal en español.
