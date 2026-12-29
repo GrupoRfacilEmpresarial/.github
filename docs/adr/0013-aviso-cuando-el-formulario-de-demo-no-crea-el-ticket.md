@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Propuesto |
+| Estado | Aceptado el 2026-12-29, tras aplicar en devqa y provocar un envío fallido en QA (ver «Verificación») |
 | Fecha | 2026-12-29 |
 | Autor | `rodrigozalpich` |
 | Ticket | PES-834 (`rfacil-sitio-web#399`) |
@@ -104,7 +104,8 @@ arranca y avisa que no puede evaluarla (probado en 13.0.2 en local).
 
 ### D7. Solo QA
 
-La regla vigila el ambiente de QA. Antes de conectar el formulario en prod hacen falta allí una regla y un canal.
+La regla vigila el ambiente de QA. Antes de conectar el formulario en prod hacen falta allí una regla y un canal; ese paso
+está en la lista previa a producción de `deploy/README.md` de `rfacil-sitio-web`.
 
 **Por qué.** Prod no tiene alertas y todavía no despliega el sitio.
 
@@ -139,7 +140,7 @@ es privado.
 
 ## No aplican
 
-Guía de migración (el cambio es `semver:minor`), revisión de DBA (no toca ningún esquema de base de datos) y matriz de
+Guía de migración (`rfacil-platform#255` es `semver:minor`), revisión de DBA (no toca ningún esquema de base de datos) y matriz de
 compatibilidad (no hay contrato de API en la plataforma).
 
 ## Verificación
@@ -152,8 +153,12 @@ compatibilidad (no hay contrato de API en la plataforma).
   reglas, un fallo simulado envía el mensaje y con un `loki_uid` inexistente arranca y avisa que no puede evaluar la regla.
 - En `rfacil-sitio-web#403`: la prueba exige la cabecera cuando falla el envío y su ausencia cuando no.
 - El 2026-12-29, sobre el Loki de devqa (solo lectura): la consulta es válida y el mismo parseo JSON lee líneas reales de Caddy.
-- Sin probar: la consulta contra líneas marcadas en un Loki real y un aviso real al canal desde esta regla.
-- Después de aplicar (pendiente): un envío fallido provocado en QA llega a Teams y `--check --diff` no muestra diferencias.
+- El 2026-12-29 se aplicó en devqa (`site.yml --tags caddy-files` y `logging.yml`). La ejecución previa con `--check --diff`
+  mostraba cambios solo en los archivos de rutas de Caddy y en `alert-rules.yml`, y la regla cargó en `Normal`.
+- El mismo día se provocó un envío fallido en QA: el sitio quedó sin salida a Jira de forma temporal y se envió una solicitud
+  con datos ficticios, que no creó ningún ticket. El sitio respondió 502 con la cabecera, la línea de Caddy llegó a Loki con
+  `demo_ticket: failed` y sin direcciones ni cabeceras, la regla pasó a `Firing` y el aviso llegó al canal.
+- Después, un segundo `--check --diff` de los dos no muestra diferencias (`changed=0`).
 
 ## Reversión
 
