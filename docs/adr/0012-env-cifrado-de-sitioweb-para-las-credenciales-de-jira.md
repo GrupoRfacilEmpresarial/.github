@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Fecha | 2026-12-29 |
 | Autor | `rodrigozalpich` |
 | Ticket | PES-834 |
@@ -41,13 +41,22 @@ El sitio se autentica con un token de API de una cuenta de servicio de Atlassian
 
 **Por qué.** La integración no depende de una persona y los tickets quedan identificados como creados por el sitio.
 
+Antes de aplicar se confirma que el token solo puede crear issues en el proyecto del formulario; si tiene de más, se revoca
+y se recifra.
+
 **Alternativas descartadas:**
 - *El token personal de quien desarrolla.* Daría al sitio todos los permisos de esa persona y dejaría de funcionar con su baja.
 
-### D3. El responsable del token es Rodrigo Zaldivar
+### D3. El responsable del token es `rodrigozalpich`
 
 Para rotarlo se emite un token nuevo en Atlassian, se reemplaza con `sops edit env/sitioweb/qa.env`, se aplica
 `site.yml --tags env-managed --limit devqa` y se vuelve a correr el `deploy` del sitio. Después se revoca el anterior.
+
+**Por qué.** El token se entrega desde el repositorio cifrado, y su responsable ya guarda las llaves que permiten editarlo y
+aplicarlo.
+
+**Suplencia.** Si no está, quien administra Atlassian revoca el token, que es lo urgente. Reemplazarlo necesita una llave age;
+nombrar una segunda persona con llave queda pendiente (PES-771).
 
 ### D4. El environment `qa` del sitio solo acepta despliegues desde `main`
 
@@ -64,12 +73,18 @@ sitio y solo recibe cambios por PR aprobado.
 - El `.env` de QA deja de editarse a mano: cualquier variable nueva del sitio en QA pasa por este repositorio.
 - Con el token vencido o revocado, el formulario muestra un error y no se crea el ticket hasta que se rote.
 - El texto cifrado queda en el historial de git; si se compromete una llave age, hay que revocar el token y no solo borrar el archivo.
+- Los datos personales de cada solicitud quedan en un ticket del proyecto comercial de Jira, que atiende Mercadotecnia. Quién
+  puede verlos, cuánto se conservan y el aviso de privacidad se definen antes de prod (`rfacil-sitio-web#401`).
 - Prod queda fuera de este ADR.
+- Riesgo residual: el hallazgo 1 de la revisión de seguridad de `rfacil-platform#250` no se cierra del todo con D4. Lo acepta
+  `rodrigozalpich` como Version Owner el 29/12/2026; el seguimiento está en `rfacil-platform#251`.
 
 ## Revisión de seguridad
 
 Revisión de contexto limpio, solo lectura, sobre `rfacil-platform#250`. Este repositorio es público, así que la tabla de
 hallazgos y sus resoluciones queda en la descripción de ese PR, que es privado.
+
+Quedan abiertos: `rfacil-platform#251` (hallazgo 1), `rfacil-sitio-web#399` (hallazgo 3) y `rfacil-sitio-web#400` (hallazgo 4).
 
 ## No aplican
 
@@ -83,5 +98,8 @@ compatibilidad (no hay contrato de API en la plataforma).
 
 ## Reversión
 
-Revertir `rfacil-platform#250`, quitar las `JIRA_*` del `.env` de devqa y volver a correr el `deploy` del sitio. Revertir no
-revoca el token: eso se hace en Atlassian.
+Para cortar el envío a Jira ya, se revoca el token en Atlassian. Para volver al estado anterior se siguen los pasos de
+"Cómo se revierte" de `rfacil-platform#250`: revertir ese PR, aplicar Terraform para quitar la política de rama, quitar las
+`JIRA_*` del `.env` de devqa y volver a correr el `deploy` del sitio. Las líneas se quitan a mano porque, ya revertido, ese
+`.env` deja de estar administrado. Revertir no revoca el token ni borra el texto cifrado del historial, así que la reversión
+termina revocando el token en Atlassian.
