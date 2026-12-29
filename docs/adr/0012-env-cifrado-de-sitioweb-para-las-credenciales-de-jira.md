@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptado |
+| Estado | Aceptado el 2026-12-29; la verificación después de aplicar queda pendiente (ver «Verificación») |
 | Fecha | 2026-12-29 |
 | Autor | `rodrigozalpich` |
 | Ticket | PES-834 |
@@ -58,6 +58,8 @@ aplicarlo.
 **Suplencia.** Si no está, quien administra Atlassian revoca el token, que es lo urgente. Reemplazarlo necesita una llave age;
 nombrar una segunda persona con llave queda pendiente (PES-771).
 
+**Vencimiento.** La fecha, su recordatorio y la rotación se siguen en `rfacil-platform#252`.
+
 ### D4. El environment `qa` del sitio solo acepta despliegues desde `main`
 
 `sites.yml` declara `branch_policy: { qa: { branches: [main] } }` para `sitioweb`.
@@ -78,6 +80,8 @@ sitio y solo recibe cambios por PR aprobado.
 - Prod queda fuera de este ADR.
 - Riesgo residual: el hallazgo 1 de la revisión de seguridad de `rfacil-platform#250` no se cierra del todo con D4. Lo acepta
   `rodrigozalpich` como Version Owner el 29/12/2026; el seguimiento está en `rfacil-platform#251`.
+- Autoaceptación declarada: quien acepta ese riesgo es también autor del cambio, y los aprobadores la confirman al aprobar. No
+  hay un registro aparte que nombre al Version Owner de `rfacil-platform`; se declara aquí.
 
 ## Revisión de seguridad
 
