@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Propuesto |
+| Estado | Aceptado el 2026-12-30, tras aplicar en prod y provocar una caída del Grafana de devqa (ver «Verificación») |
 | Fecha | 2026-12-29 |
 | Autor | `rodrigozalpich` |
 | Ticket | PES-1151 |
@@ -92,7 +92,13 @@ de compatibilidad (no hay contrato de API en la plataforma).
 ## Verificación
 
 - Pruebas automáticas del monitor, del archivo de configuración que genera el playbook y del workflow.
-- (Completar tras aplicar: aviso recibido, `grafana=ok` en prod, caída provocada y segundo `--check --diff` sin cambios.)
+- Aplicado el 2026-12-30: la etiqueta `grafana-down` con `terraform apply` limitado a ese recurso y el monitor con
+  `playbooks/runner-monitor.yml`. En prod el monitor registra `grafana=ok` y un segundo `--check --diff` no muestra cambios.
+- Aviso: con un issue de prueba (`rfacil-platform#267`), el workflow comentó al abrirlo y al cerrarlo, y la persona responsable
+  confirmó que recibió la notificación de apertura.
+- Caída provocada el 2026-12-30 (`rfacil-platform#268`), con el contenedor de Grafana detenido a las 19:43 UTC: el issue se
+  abrió a las 19:57, unos 14 minutos después, y el workflow lo comentó. Grafana volvió a las 19:57 y el monitor cerró el issue a
+  las 20:02, con el segundo comentario del workflow.
 
 ## Reversión
 
